@@ -75,6 +75,21 @@
       cursor: pointer;
     }
 
+    .deck-toggle {
+      position: absolute;
+      top: 8px;
+      right: 82px;
+      z-index: 10;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 7px;
+      color: #f8f8f0;
+      background: #283038;
+      border: 2px solid var(--accent-gold);
+      border-radius: 4px;
+      padding: 6px;
+      cursor: pointer;
+    }
+
     .battle-stage {
       flex: 1;
       display: grid;
@@ -326,6 +341,7 @@
   <div class="gba-shell">
     <div class="gba-screen">
       <button class="sfx-toggle" id="sfx-toggle" type="button" onclick="toggleSfx()">SFX: ON</button>
+      <button class="deck-toggle" id="deck-toggle" type="button" onclick="toggleDeck()">DECK: STD</button>
 
       <div class="battle-stage">
         <div class="enemy-status">
@@ -388,7 +404,8 @@
   </div>
 
   <script>
-    const sampleDeck = [
+    const DECKS = {
+      standard: [
       { name: "THE FOOL", upright: "New beginnings, freedom, and a spontaneous leap.", reversed: "Recklessness, hesitation, and fear of the unknown." },
       { name: "THE MAGICIAN", upright: "Willpower, skill, and turning ideas into action.", reversed: "Manipulation, scattered focus, or untapped ability." },
       { name: "THE HIGH PRIESTESS", upright: "Intuition, mystery, and knowledge beneath the surface.", reversed: "Secrets, disconnection from intuition, or withdrawal." },
@@ -471,9 +488,26 @@
       { name: "KNIGHT OF PENTACLES", upright: "Reliability, patience, responsibility, and steady work.", reversed: "Stagnation, boredom, or rigid routine." },
       { name: "QUEEN OF PENTACLES", upright: "Practical care, nurture, abundance, and home wisdom.", reversed: "Neglect, smothering, insecurity, or work-life imbalance." },
       { name: "KING OF PENTACLES", upright: "Security, prosperity, discipline, and dependable leadership.", reversed: "Materialism, stubbornness, or status-driven decisions." }
-    ];
+      ],
+      // Placeholder Sanctuary-themed entries; replace these with exact Diablo card text when available.
+      diablo: [
+        { name: "THE ABYSSAL FOOL", upright: "Leap into the unknown while shadow teaches the path.", reversed: "Hesitation gives fear more territory than it deserves." },
+        { name: "THE SHADOW WEAVER", upright: "Shape raw intent into a weapon against stagnation.", reversed: "Scattered power fades before it can become form." },
+        { name: "THE SANCTUM", upright: "Seek the quiet chamber where strength is remembered.", reversed: "Isolation conceals aid that is already within reach." },
+        { name: "THE FALLEN STAR", upright: "A broken light still reveals the hidden road.", reversed: "Pride blinds the seeker to necessary change." },
+        { name: "THE BLACK SOULSTONE", upright: "Confront a bound power and reclaim its lesson.", reversed: "The same hunger repeats until choice replaces compulsion." },
+        { name: "THE ETERNAL WAR", upright: "Hold firm through conflict and preserve your purpose.", reversed: "Release the struggle that has become hollow ritual." },
+        { name: "THE HARBOR OF LIGHT", upright: "Community, mercy, and sanctuary restore the spirit.", reversed: "A closed gate keeps both danger and aid outside." },
+        { name: "THE WORLDSTONE", upright: "A single realm aligns through discipline and sacrifice.", reversed: "A fractured foundation cannot support the old design." },
+        { name: "THE NEPHALIM", upright: "Ancient power awakens through balance and resolve.", reversed: "Unchecked inheritance becomes domination." },
+        { name: "THE GREAT EXPANSE", upright: "Unknown horizons offer a new path beyond defeat.", reversed: "Fear turns possibility into a smaller prison." },
+        { name: "THE CRYSTAL ARCH", upright: "A clear passage appears through patient craft.", reversed: "Rigid plans shatter under living change." },
+        { name: "THE SANCTUARY VEIL", upright: "Hidden truth emerges when silence becomes listening.", reversed: "Illusion persists until the veil is named." }
+      ]
+    };
 
-    let deck = [...sampleDeck];
+    let activeDeckKey = localStorage.getItem("tarot-active-deck") === "diablo" ? "diablo" : "standard";
+    let deck = [...DECKS[activeDeckKey]];
     let drawnCards = [];
     let selectedIndex = -1;
 
@@ -545,12 +579,15 @@
     document.addEventListener("click", ensureAudioContext, { once: true });
     document.addEventListener("keydown", ensureAudioContext, { once: true });
     updateSfxButton();
+    updateDeckButton();
+    updateDeckBar();
 
     function updateDeckBar() {
-      const pct = (deck.length / sampleDeck.length) * 100;
+      const total = DECKS[activeDeckKey].length;
+      const pct = (deck.length / total) * 100;
       const bar = document.getElementById("deck-hp-bar");
       bar.style.width = pct + "%";
-      document.getElementById("deck-count").innerText = `${deck.length} / ${sampleDeck.length}`;
+      document.getElementById("deck-count").innerText = `${deck.length} / ${total}`;
 
       if (pct > 50) bar.style.backgroundColor = "var(--hp-green)";
       else if (pct > 20) bar.style.backgroundColor = "var(--hp-yellow)";
@@ -662,7 +699,7 @@
     }
 
     function resetDeck() {
-      deck = [...sampleDeck];
+      deck = [...DECKS[activeDeckKey]];
       drawnCards = [];
       selectedIndex = -1;
       renderSlots();
@@ -670,6 +707,19 @@
       document.getElementById("dialogue-text").innerText = "Deck shuffled! Ready to draw.";
       updateDeckBar();
       playSound("shuffle");
+    }
+
+    function updateDeckButton() {
+      const button = document.getElementById("deck-toggle");
+      if (button) button.textContent = activeDeckKey === "diablo" ? "DECK: DIABLO" : "DECK: STD";
+    }
+
+    function toggleDeck() {
+      activeDeckKey = activeDeckKey === "standard" ? "diablo" : "standard";
+      localStorage.setItem("tarot-active-deck", activeDeckKey);
+      updateDeckButton();
+      resetDeck();
+      playSound("spread");
     }
 
     // Keyboard & Cardputer navigation shortcuts
@@ -691,6 +741,11 @@
         case "m":
         case "M":
           toggleSfx();
+          break;
+
+        case "d":
+        case "D":
+          toggleDeck();
           break;
 
         case "ArrowLeft":
