@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0e14">
+  <link rel="icon" href="data:,">
+  <title>Dark Lugia Tarot Sanctuary</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      color: #f3f4f6;
+      background: #0b0e14;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    button, textarea { font: inherit; }
+    button {
+      border: 1px solid #353a48;
+      border-radius: .5rem;
+      padding: .65rem .9rem;
+      color: #e5e7eb;
+      background: #161b26;
+      cursor: pointer;
+    }
+    button:hover, button:focus-visible { border-color: #a855f7; }
+    button[aria-pressed="true"], .card-slot.drawn { border-color: #a855f7; }
+    header, main { width: min(100% - 2rem, 58rem); margin-inline: auto; }
+    header { padding-block: 2rem 1rem; }
+    h1 { margin: 0 0 .25rem; font-size: 1.4rem; }
+    h2 { font-size: 1rem; }
+    .muted { color: #9ca3af; }
+    .row, .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .panel {
+      margin-block: 1rem;
+      padding: 1rem;
+      border: 1px solid #292e3b;
+      border-radius: .85rem;
+      background: #161b26;
+    }
+    .spread { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+    .spread.triptych-on { gap: .2rem; }
+    .card-slot {
+      min-height: 9rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
+      padding: .75rem .35rem;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .triptych-on .card-slot { border-radius: .2rem; }
+    .card-name { font-weight: 700; }
+    .orientation { font-size: .8rem; }
+    #synthesis-text { white-space: pre-line; line-height: 1.6; }
+    textarea { width: 100%; min-height: 5rem; padding: .7rem; border: 1px solid #353a48; border-radius: .5rem; background: #0b0e14; color: inherit; }
+    #status-text { min-height: 1.5em; color: #fca5a5; }
+    @media (max-width: 480px) {
+      header, main { width: min(100% - 1rem, 58rem); }
+      .spread { gap: .35rem; }
+      .card-slot { min-height: 8rem; padding-inline: .2rem; font-size: .85rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Dark Lugia Tarot Sanctuary</h1>
+    <p id="lugia-title" class="muted">SAMOON // EMBODIMENT OF WRATH</p>
+    <div class="row" aria-label="Lugia form">
+      <button id="tab-samoon" type="button" data-form="samoon">SAMOON (Red)</button>
+      <button id="tab-ramoon" type="button" data-form="ramoon">RAMOON (Blue)</button>
+      <button id="tab-apex" type="button" data-form="apex">APEX MOON</button>
+    </div>
+  </header>
+  <main>
+    <section class="panel" aria-labelledby="deck-heading">
+      <h2 id="deck-heading">Synthesis Engine Readout</h2>
+      <p id="active-deck-badge" class="muted">DIABLO TAROT</p>
+      <p id="synthesis-text" aria-live="polite"></p>
+      <div class="actions" aria-label="Reading controls">
+        <button id="btn-diablo" type="button">Diablo Tarot</button>
+        <button id="btn-shadow" type="button">Shadow Oracle</button>
+        <button id="draw-all" type="button">Draw All 3</button>
+        <button id="reset-spread" type="button">Reset Spread</button>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="spread-heading">
+      <h2 id="spread-heading">Active Spread (3-Card Layout)</h2>
+      <button id="triptych-toggle" type="button" aria-pressed="false">Triptych View: OFF</button>
+      <div id="spread-slots" class="spread" aria-label="Past, Present, and Future card spread">
+        <button id="slot-Past" class="card-slot" type="button" data-slot="Past"></button>
+        <button id="slot-Present" class="card-slot" type="button" data-slot="Present"></button>
+        <button id="slot-Future" class="card-slot" type="button" data-slot="Future"></button>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Sanctuary Reading Notes (Auto-Saved)</h2>
+      <label for="reading-notes">Reading notes</label>
+      <textarea id="reading-notes" placeholder="Write notes about your reading..."></textarea>
+    </section>
+    <p id="status-text" role="status" aria-live="polite"></p>
+  </main>
+  <script type="module">
+    import { createSanctuary } from "./src/sanctuary.js";
+    createSanctuary(document, window.localStorage).initialize();
+  </script>
+</body>
+</html>
