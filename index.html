@@ -1,113 +1,726 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0e14">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="data:,">
-  <title>Dark Lugia Tarot Sanctuary</title>
+  <title>Dark Lugia Tarot - GBA Battle Edition</title>
   <style>
     :root {
-      color-scheme: dark;
-      font-family: system-ui, sans-serif;
-      color: #f3f4f6;
-      background: #0b0e14;
-      font-synthesis: none;
+      --bg-dark: #101018;
+      --gba-sky-top: #78b8e8;
+      --gba-sky-bot: #d0f0f8;
+      --gba-grass-top: #98e070;
+      --gba-grass-bot: #58a840;
+      --border-dark: #283038;
+      --box-bg: #f8f8f0;
+      --hp-green: #48d068;
+      --hp-yellow: #f8c830;
+      --hp-red: #f05038;
+      --accent-purple: #502070;
+      --accent-crimson: #901828;
+      --accent-gold: #d4af37;
     }
 
-    * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; }
-    button, textarea { font: inherit; }
-    button {
-      border: 1px solid #353a48;
-      border-radius: .5rem;
-      padding: .65rem .9rem;
-      color: #e5e7eb;
-      background: #161b26;
-      cursor: pointer;
+    * {
+      box-sizing: border-box;
+      user-select: none;
     }
-    button:hover, button:focus-visible { border-color: #a855f7; }
-    button[aria-pressed="true"], .card-slot.drawn { border-color: #a855f7; }
-    header, main { width: min(100% - 2rem, 58rem); margin-inline: auto; }
-    header { padding-block: 2rem 1rem; }
-    h1 { margin: 0 0 .25rem; font-size: 1.4rem; }
-    h2 { font-size: 1rem; }
-    .muted { color: #9ca3af; }
-    .row, .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-    .panel {
-      margin-block: 1rem;
-      padding: 1rem;
-      border: 1px solid #292e3b;
-      border-radius: .85rem;
-      background: #161b26;
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: var(--bg-dark);
+      color: #202020;
+      font-family: "Courier New", Courier, monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
     }
-    .spread { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
-    .spread.triptych-on { gap: .2rem; }
-    .card-slot {
-      min-height: 9rem;
+
+    .gba-shell {
+      background: linear-gradient(145deg, #2a183b, #140b1d);
+      padding: 18px;
+      border-radius: 16px;
+      border: 4px solid #482860;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
+      max-width: 740px;
+      width: 100%;
+    }
+
+    .gba-screen {
+      background: linear-gradient(180deg, var(--gba-sky-top) 0%, var(--gba-sky-bot) 55%, var(--gba-grass-top) 55%, var(--gba-grass-bot) 100%);
+      border: 6px solid #000;
+      border-radius: 6px;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      gap: .5rem;
-      padding: .75rem .35rem;
-      text-align: center;
-      overflow-wrap: anywhere;
+      height: 460px;
+      position: relative;
     }
-    .triptych-on .card-slot { border-radius: .2rem; }
-    .card-name { font-weight: 700; }
-    .orientation { font-size: .8rem; }
-    #synthesis-text { white-space: pre-line; line-height: 1.6; }
-    textarea { width: 100%; min-height: 5rem; padding: .7rem; border: 1px solid #353a48; border-radius: .5rem; background: #0b0e14; color: inherit; }
-    #status-text { min-height: 1.5em; color: #fca5a5; }
-    @media (max-width: 480px) {
-      header, main { width: min(100% - 1rem, 58rem); }
-      .spread { gap: .35rem; }
-      .card-slot { min-height: 8rem; padding-inline: .2rem; font-size: .85rem; }
+
+    .sfx-toggle {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 10;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 7px;
+      color: #f8f8f0;
+      background: #283038;
+      border: 2px solid var(--accent-gold);
+      border-radius: 4px;
+      padding: 6px;
+      cursor: pointer;
+    }
+
+    .battle-stage {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      grid-template-rows: 1.2fr 1fr;
+      padding: 14px 16px;
+      position: relative;
+    }
+
+    .enemy-status {
+      grid-column: 1 / 2;
+      grid-row: 1 / 2;
+      align-self: start;
+      background: var(--box-bg);
+      border: 4px solid var(--border-dark);
+      border-radius: 8px 2px 8px 2px;
+      padding: 10px 12px;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
+      max-width: 280px;
+    }
+
+    .card-platform {
+      grid-column: 2 / 3;
+      grid-row: 1 / 2;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      padding-bottom: 10px;
+    }
+
+    .platform-oval {
+      width: 280px;
+      height: 48px;
+      background: rgba(60, 120, 45, 0.55);
+      border: 3px solid #3c7030;
+      border-radius: 50%;
+      position: absolute;
+      bottom: 4px;
+      z-index: 1;
+    }
+
+    .card-slots {
+      display: flex;
+      gap: 10px;
+      z-index: 2;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tarot-card-sprite {
+      width: 80px;
+      height: 118px;
+      background: linear-gradient(135deg, #1b0f26, #3d1230);
+      border: 3px solid var(--accent-gold);
+      border-radius: 6px;
+      color: #f5d76e;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 6px;
+      font-size: 6.5px;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      box-shadow: 0 6px 10px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    .tarot-card-sprite:hover {
+      transform: translateY(-4px);
+    }
+
+    .tarot-card-sprite.reversed {
+      transform: rotate(180deg);
+      border-color: var(--accent-crimson);
+    }
+
+    .tarot-card-sprite.reversed:hover {
+      transform: rotate(180deg) translateY(4px);
+    }
+
+    .tarot-card-sprite.selected {
+      box-shadow: 0 0 0 3px #ffffff, 0 0 14px var(--accent-gold);
+    }
+
+    .slot-label {
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 6px;
+      background: #141020;
+      color: var(--accent-gold);
+      padding: 2px 4px;
+      border-radius: 3px;
+      border: 1px solid var(--accent-gold);
+      white-space: nowrap;
+    }
+
+    .player-platform {
+      grid-column: 1 / 2;
+      grid-row: 2 / 3;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      position: relative;
+      padding-bottom: 4px;
+    }
+
+    .avatar-badge {
+      width: 82px;
+      height: 82px;
+      background: #141020;
+      border: 4px solid var(--accent-gold);
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #e0c0ff;
+      font-size: 7.5px;
+      text-align: center;
+      line-height: 1.35;
+      z-index: 2;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .player-status {
+      grid-column: 2 / 3;
+      grid-row: 2 / 3;
+      align-self: end;
+      justify-self: end;
+      background: var(--box-bg);
+      border: 4px solid var(--border-dark);
+      border-radius: 8px 2px 8px 2px;
+      padding: 10px 12px;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
+      width: 100%;
+      max-width: 290px;
+    }
+
+    .status-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 8.5px;
+      margin-bottom: 8px;
+      color: #202020;
+    }
+
+    .hp-bar-wrap {
+      display: flex;
+      align-items: center;
+      background: #384040;
+      padding: 2px 4px;
+      border-radius: 6px;
+      gap: 6px;
+    }
+
+    .hp-label {
+      color: #f8b030;
+      font-size: 6.5px;
+    }
+
+    .hp-track {
+      flex: 1;
+      height: 8px;
+      background: #181818;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--hp-green);
+      transition: width 0.3s ease, background-color 0.3s ease;
+    }
+
+    .hp-numbers {
+      font-size: 8px;
+      text-align: right;
+      margin-top: 5px;
+      color: #303030;
+    }
+
+    .bottom-panel {
+      height: 134px;
+      background: #283038;
+      border-top: 5px solid #000;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      padding: 6px;
+      gap: 6px;
+    }
+
+    .dialogue-box {
+      background: #2c4a52;
+      border: 4px solid #e0a838;
+      border-radius: 6px;
+      padding: 12px;
+      color: #ffffff;
+      font-size: 9.5px;
+      line-height: 1.65;
+      overflow-y: auto;
+      text-shadow: 2px 2px 0 #18282c;
+    }
+
+    .command-box {
+      background: var(--box-bg);
+      border: 4px solid var(--border-dark);
+      border-radius: 6px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .cmd-btn {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 8px;
+      background: #f0f0e8;
+      border: 2px solid #b0b0a8;
+      border-radius: 4px;
+      cursor: pointer;
+      color: #202020;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4px;
+    }
+
+    .cmd-btn:hover {
+      background: #e2e8f0;
+      border-color: var(--accent-purple);
+      color: var(--accent-purple);
+    }
+
+    .cmd-btn:active {
+      transform: translateY(1px);
     }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Dark Lugia Tarot Sanctuary</h1>
-    <p id="lugia-title" class="muted">SAMOON // EMBODIMENT OF WRATH</p>
-    <div class="row" aria-label="Lugia form">
-      <button id="tab-samoon" type="button" data-form="samoon">SAMOON (Red)</button>
-      <button id="tab-ramoon" type="button" data-form="ramoon">RAMOON (Blue)</button>
-      <button id="tab-apex" type="button" data-form="apex">APEX MOON</button>
+
+  <div class="gba-shell">
+    <div class="gba-screen">
+      <button class="sfx-toggle" id="sfx-toggle" type="button" onclick="toggleSfx()">SFX: ON</button>
+
+      <div class="battle-stage">
+        <div class="enemy-status">
+          <div class="status-header">
+            <span id="card-name">NO CARD</span>
+            <span id="card-orientation">Lv.--</span>
+          </div>
+          <div class="hp-bar-wrap">
+            <span class="hp-label">PWR</span>
+            <div class="hp-track">
+              <div class="hp-fill" id="card-pwr-bar" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-platform">
+          <div class="platform-oval"></div>
+          <div class="card-slots" id="card-slots">
+            <div class="tarot-card-sprite">
+              <span>TAP<br>DRAW</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="player-platform">
+          <div class="platform-oval" style="width: 136px; height: 36px; bottom: 0;"></div>
+          <div class="avatar-badge">
+            DARK<br>LUGIA<br>DECK
+          </div>
+        </div>
+
+        <div class="player-status">
+          <div class="status-header">
+            <span id="spread-mode-label">SINGLE</span>
+            <span>DECK</span>
+          </div>
+          <div class="hp-bar-wrap">
+            <span class="hp-label">CARDS</span>
+            <div class="hp-track">
+              <div class="hp-fill" id="deck-hp-bar" style="width: 100%;"></div>
+            </div>
+          </div>
+          <div class="hp-numbers" id="deck-count">78 / 78</div>
+        </div>
+      </div>
+
+      <div class="bottom-panel">
+        <div class="dialogue-box" id="dialogue-text">
+          A wild TAROT SPREAD appeared!<br>Tap DRAW to begin, or SPREAD to switch modes.
+        </div>
+        <div class="command-box">
+          <button class="cmd-btn" onclick="drawSpread()">▶ DRAW</button>
+          <button class="cmd-btn" onclick="toggleSpread()">SPREAD</button>
+          <button class="cmd-btn" onclick="flipSelected()">FLIP</button>
+          <button class="cmd-btn" onclick="resetDeck()">SHUFFLE</button>
+        </div>
+      </div>
+
     </div>
-  </header>
-  <main>
-    <section class="panel" aria-labelledby="deck-heading">
-      <h2 id="deck-heading">Synthesis Engine Readout</h2>
-      <p id="active-deck-badge" class="muted">DIABLO TAROT</p>
-      <p id="synthesis-text" aria-live="polite"></p>
-      <div class="actions" aria-label="Reading controls">
-        <button id="btn-diablo" type="button">Diablo Tarot</button>
-        <button id="btn-shadow" type="button">Shadow Oracle</button>
-        <button id="draw-all" type="button">Draw All 3</button>
-        <button id="reset-spread" type="button">Reset Spread</button>
-      </div>
-    </section>
-    <section class="panel" aria-labelledby="spread-heading">
-      <h2 id="spread-heading">Active Spread (3-Card Layout)</h2>
-      <button id="triptych-toggle" type="button" aria-pressed="false">Triptych View: OFF</button>
-      <div id="spread-slots" class="spread" aria-label="Past, Present, and Future card spread">
-        <button id="slot-Past" class="card-slot" type="button" data-slot="Past"></button>
-        <button id="slot-Present" class="card-slot" type="button" data-slot="Present"></button>
-        <button id="slot-Future" class="card-slot" type="button" data-slot="Future"></button>
-      </div>
-    </section>
-    <section class="panel">
-      <h2>Sanctuary Reading Notes (Auto-Saved)</h2>
-      <label for="reading-notes">Reading notes</label>
-      <textarea id="reading-notes" placeholder="Write notes about your reading..."></textarea>
-    </section>
-    <p id="status-text" role="status" aria-live="polite"></p>
-  </main>
-  <script type="module">
-    import { createSanctuary } from "./src/sanctuary.js";
-    createSanctuary(document, window.localStorage).initialize();
+  </div>
+
+  <script>
+    const sampleDeck = [
+      { name: "THE FOOL", upright: "New beginnings, freedom, and a spontaneous leap.", reversed: "Recklessness, hesitation, and fear of the unknown." },
+      { name: "THE MAGICIAN", upright: "Willpower, skill, and turning ideas into action.", reversed: "Manipulation, scattered focus, or untapped ability." },
+      { name: "THE HIGH PRIESTESS", upright: "Intuition, mystery, and knowledge beneath the surface.", reversed: "Secrets, disconnection from intuition, or withdrawal." },
+      { name: "THE EMPRESS", upright: "Abundance, creativity, nurture, and grounded growth.", reversed: "Neglect, stagnation, dependence, or creative block." },
+      { name: "THE EMPEROR", upright: "Structure, authority, stability, and disciplined leadership.", reversed: "Rigidity, control, weakness, or disorder." },
+      { name: "THE HIEROPHANT", upright: "Tradition, shared wisdom, faith, and established systems.", reversed: "Rebellion, restrictive rules, or personal beliefs." },
+      { name: "THE LOVERS", upright: "Harmony, commitment, aligned values, and connection.", reversed: "Conflict, imbalance, poor choices, or separation." },
+      { name: "THE CHARIOT", upright: "Determination, direction, victory, and self-control.", reversed: "Lost direction, aggression, or lack of control." },
+      { name: "STRENGTH", upright: "Courage, patience, compassion, and inner resilience.", reversed: "Self-doubt, insecurity, or unchecked impulse." },
+      { name: "THE HERMIT", upright: "Reflection, solitude, guidance, and inner search.", reversed: "Isolation, loneliness, or refusing needed insight." },
+      { name: "WHEEL OF FORTUNE", upright: "Cycles, turning points, destiny, and opportunity.", reversed: "Resistance to change, setbacks, or repeated patterns." },
+      { name: "JUSTICE", upright: "Truth, fairness, accountability, and clear decisions.", reversed: "Bias, dishonesty, avoidance, or unfair treatment." },
+      { name: "THE HANGED MAN", upright: "Pause, surrender, new perspective, and release.", reversed: "Stalling, resistance, or needless sacrifice." },
+      { name: "DEATH", upright: "Endings, transformation, release, and renewal.", reversed: "Stagnation, fear of change, or delayed transition." },
+      { name: "TEMPERANCE", upright: "Balance, healing, patience, and integration.", reversed: "Excess, imbalance, conflict, or haste." },
+      { name: "THE DEVIL", upright: "Attachment, temptation, shadow work, and material bonds.", reversed: "Breaking chains, awareness, and reclaiming power." },
+      { name: "THE TOWER", upright: "Sudden upheaval, revelation, and liberation.", reversed: "Prolonged disruption or fear of inevitable change." },
+      { name: "THE STAR", upright: "Hope, renewal, inspiration, and spiritual connection.", reversed: "Discouragement, doubt, or disconnection." },
+      { name: "THE MOON", upright: "Dreams, intuition, uncertainty, and hidden truth.", reversed: "Clarity emerging, confusion easing, or secrets revealed." },
+      { name: "THE SUN", upright: "Joy, vitality, success, and clear vision.", reversed: "Temporary gloom, ego, or delayed success." },
+      { name: "JUDGEMENT", upright: "Awakening, reckoning, forgiveness, and calling.", reversed: "Self-doubt, refusal to learn, or harsh judgment." },
+      { name: "THE WORLD", upright: "Completion, accomplishment, integration, and travel.", reversed: "Unfinished goals, delays, or fear of closure." },
+
+      { name: "ACE OF WANDS", upright: "Inspiration, potential, ambition, and a new spark.", reversed: "Delayed ideas, weak direction, or lost momentum." },
+      { name: "TWO OF WANDS", upright: "Planning, future vision, and choices ahead.", reversed: "Fear of change, poor planning, or limited vision." },
+      { name: "THREE OF WANDS", upright: "Expansion, foresight, progress, and opportunity.", reversed: "Obstacles, setbacks, or impatience." },
+      { name: "FOUR OF WANDS", upright: "Celebration, stability, milestones, and belonging.", reversed: "Instability, delays, or tension at home." },
+      { name: "FIVE OF WANDS", upright: "Competition, conflict, challenges, and ambition.", reversed: "Resolution, cooperation, or exhausted conflict." },
+      { name: "SIX OF WANDS", upright: "Recognition, confidence, victory, and public success.", reversed: "Fame without substance, envy, or self-doubt." },
+      { name: "SEVEN OF WANDS", upright: "Defense, perseverance, boundaries, and conviction.", reversed: "Overwhelm, surrender, or unsteady courage." },
+      { name: "EIGHT OF WANDS", upright: "Swift movement, news, progress, and momentum.", reversed: "Delays, miscommunication, or scattered speed." },
+      { name: "NINE OF WANDS", upright: "Resilience, persistence, and guarded strength.", reversed: "Exhaustion, paranoia, or unwillingness to continue." },
+      { name: "TEN OF WANDS", upright: "Responsibility, pressure, burden, and completion.", reversed: "Release, delegation, or carried-over stress." },
+      { name: "PAGE OF WANDS", upright: "Enthusiasm, discovery, courage, and fresh ideas.", reversed: "Distraction, immaturity, or creative hesitation." },
+      { name: "KNIGHT OF WANDS", upright: "Action, passion, adventure, and bold pursuit.", reversed: "Impulsiveness, frustration, or reckless haste." },
+      { name: "QUEEN OF WANDS", upright: "Confidence, warmth, independence, and leadership.", reversed: "Jealousy, insecurity, or domineering behavior." },
+      { name: "KING OF WANDS", upright: "Vision, charisma, leadership, and bold enterprise.", reversed: "Impulsiveness, arrogance, or unrealistic control." },
+
+      { name: "ACE OF CUPS", upright: "New feelings, intuition, compassion, and emotional opening.", reversed: "Blocked emotions, emptiness, or repressed love." },
+      { name: "TWO OF CUPS", upright: "Mutual attraction, partnership, harmony, and trust.", reversed: "Misalignment, imbalance, or broken connection." },
+      { name: "THREE OF CUPS", upright: "Friendship, celebration, community, and support.", reversed: "Gossip, isolation, excess, or social tension." },
+      { name: "FOUR OF CUPS", upright: "Contemplation, reevaluation, apathy, and missed gifts.", reversed: "Renewed interest, awareness, or accepting possibility." },
+      { name: "FIVE OF CUPS", upright: "Grief, regret, disappointment, and emotional loss.", reversed: "Acceptance, recovery, and moving toward hope." },
+      { name: "SIX OF CUPS", upright: "Nostalgia, innocence, kindness, and reunion.", reversed: "Living in the past, unrealistic memories, or stagnation." },
+      { name: "SEVEN OF CUPS", upright: "Choices, imagination, options, and wishful thinking.", reversed: "Clarity, discipline, or fewer distractions." },
+      { name: "EIGHT OF CUPS", upright: "Leaving behind what no longer serves you.", reversed: "Fear of change, avoidance, or returning to old patterns." },
+      { name: "NINE OF CUPS", upright: "Contentment, wishes fulfilled, satisfaction, and ease.", reversed: "Smugness, overindulgence, or shallow success." },
+      { name: "TEN OF CUPS", upright: "Emotional harmony, family, joy, and lasting fulfillment.", reversed: "Disharmony, broken ideals, or disconnection." },
+      { name: "PAGE OF CUPS", upright: "Sensitivity, creativity, intuition, and a tender message.", reversed: "Moodiness, insecurity, or blocked creativity." },
+      { name: "KNIGHT OF CUPS", upright: "Romance, charm, idealism, and heartfelt pursuit.", reversed: "Moodiness, disappointment, or impractical offers." },
+      { name: "QUEEN OF CUPS", upright: "Compassion, empathy, intuition, and emotional depth.", reversed: "Overwhelming emotion, insecurity, or emotional dependence." },
+      { name: "KING OF CUPS", upright: "Emotional balance, diplomacy, wisdom, and calm.", reversed: "Moodiness, volatility, or emotional manipulation." },
+
+      { name: "ACE OF SWORDS", upright: "Clarity, truth, breakthrough, and a sharp idea.", reversed: "Confusion, cruelty, misinformation, or blocked insight." },
+      { name: "TWO OF SWORDS", upright: "A stalemate, difficult choice, and guarded judgment.", reversed: "Decision, disclosure, or avoidance lifted." },
+      { name: "THREE OF SWORDS", upright: "Heartbreak, grief, honesty, and painful truth.", reversed: "Healing, forgiveness, or release after loss." },
+      { name: "FOUR OF SWORDS", upright: "Rest, recovery, quiet, and mental reset.", reversed: "Restlessness, burnout, or premature return to action." },
+      { name: "FIVE OF SWORDS", upright: "Conflict, tension, hollow victory, and hard truth.", reversed: "Reconciliation, compromise, or moving beyond defeat." },
+      { name: "SIX OF SWORDS", upright: "Transition, recovery, distance, and calmer waters.", reversed: "Resistance to change or unfinished emotional baggage." },
+      { name: "SEVEN OF SWORDS", upright: "Strategy, secrecy, independence, or a risky shortcut.", reversed: "Exposure, honesty, or regret over deception." },
+      { name: "EIGHT OF SWORDS", upright: "Restriction, fear, limited options, and self-doubt.", reversed: "Release, empowerment, and a clearer way forward." },
+      { name: "NINE OF SWORDS", upright: "Anxiety, nightmares, worry, and mental anguish.", reversed: "Hope returning, worry easing, or facing fears." },
+      { name: "TEN OF SWORDS", upright: "Painful endings, betrayal, collapse, and rock bottom.", reversed: "Recovery beginning, resistance ending, or slow renewal." },
+      { name: "PAGE OF SWORDS", upright: "Curiosity, vigilance, new ideas, and honest questions.", reversed: "Haste, gossip, defensiveness, or incomplete facts." },
+      { name: "KNIGHT OF SWORDS", upright: "Ambition, speed, direct action, and mental force.", reversed: "Recklessness, hostility, or careless haste." },
+      { name: "QUEEN OF SWORDS", upright: "Discernment, honesty, independence, and clear judgment.", reversed: "Coldness, cynicism, bitterness, or harsh criticism." },
+      { name: "KING OF SWORDS", upright: "Truth, intellect, authority, and fair reason.", reversed: "Manipulation, rigidity, abuse of authority, or poor judgment." },
+
+      { name: "ACE OF PENTACLES", upright: "New prosperity, opportunity, stability, and practical success.", reversed: "Missed opportunity, instability, or poor planning." },
+      { name: "TWO OF PENTACLES", upright: "Adaptability, balance, juggling priorities, and flexibility.", reversed: "Disorganization, overwhelm, or unstable choices." },
+      { name: "THREE OF PENTACLES", upright: "Teamwork, craftsmanship, learning, and recognition.", reversed: "Poor collaboration, weak standards, or lack of skill." },
+      { name: "FOUR OF PENTACLES", upright: "Security, saving, boundaries, and financial control.", reversed: "Greed, insecurity, control, or damaging rigidity." },
+      { name: "FIVE OF PENTACLES", upright: "Hardship, isolation, poverty, or loss of support.", reversed: "Recovery, aid offered, or strength returning." },
+      { name: "SIX OF PENTACLES", upright: "Generosity, exchange, support, and fair sharing.", reversed: "Debt, strings attached, or imbalance in giving." },
+      { name: "SEVEN OF PENTACLES", upright: "Patience, assessment, investment, and steady progress.", reversed: "Impatience, wasted effort, or poor returns." },
+      { name: "EIGHT OF PENTACLES", upright: "Practice, apprenticeship, diligence, and mastery.", reversed: "Perfectionism, poor focus, or lacking dedication." },
+      { name: "NINE OF PENTACLES", upright: "Independence, reward, comfort, and cultivated success.", reversed: "Overwork, isolation, or dependence on appearances." },
+      { name: "TEN OF PENTACLES", upright: "Legacy, wealth, family, and lasting stability.", reversed: "Financial strain, family conflict, or unstable legacy." },
+      { name: "PAGE OF PENTACLES", upright: "Study, ambition, grounded plans, and opportunity.", reversed: "Procrastination, frustration, or unrealistic goals." },
+      { name: "KNIGHT OF PENTACLES", upright: "Reliability, patience, responsibility, and steady work.", reversed: "Stagnation, boredom, or rigid routine." },
+      { name: "QUEEN OF PENTACLES", upright: "Practical care, nurture, abundance, and home wisdom.", reversed: "Neglect, smothering, insecurity, or work-life imbalance." },
+      { name: "KING OF PENTACLES", upright: "Security, prosperity, discipline, and dependable leadership.", reversed: "Materialism, stubbornness, or status-driven decisions." }
+    ];
+
+    let deck = [...sampleDeck];
+    let drawnCards = [];
+    let selectedIndex = -1;
+
+    const spreadConfigs = [
+      { name: "SINGLE", count: 1, labels: ["FOCUS"] },
+      { name: "3-CARD", count: 3, labels: ["PAST", "NOW", "NEXT"] },
+      { name: "SHADOW", count: 2, labels: ["LIGHT", "SHADOW"] }
+    ];
+    let spreadIdx = 0;
+    let sfxMuted = localStorage.getItem("tarot-sfx-muted") === "true";
+    let audioContext = null;
+
+    function updateSfxButton() {
+      const button = document.getElementById("sfx-toggle");
+      if (button) button.textContent = sfxMuted ? "SFX: OFF" : "SFX: ON";
+    }
+
+    async function ensureAudioContext() {
+      if (!audioContext) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        audioContext = new AudioContextClass();
+      }
+      if (audioContext.state === "suspended") await audioContext.resume();
+      return audioContext;
+    }
+
+    function playTone(context, startTime, frequency, duration, type, volume) {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, startTime);
+      gain.gain.setValueAtTime(volume, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(startTime);
+      oscillator.stop(startTime + duration);
+    }
+
+    async function playSound(type) {
+      if (sfxMuted) return;
+      const context = await ensureAudioContext();
+      if (!context) return;
+
+      const now = context.currentTime;
+      if (type === "draw") {
+        playTone(context, now, 440, 0.08, "square", 0.055);
+        playTone(context, now + 0.09, 660, 0.12, "triangle", 0.05);
+      } else if (type === "flip") {
+        playTone(context, now, 880, 0.055, "square", 0.04);
+      } else if (type === "spread") {
+        playTone(context, now, 520, 0.09, "triangle", 0.035);
+      } else if (type === "shuffle") {
+        const frequencies = [760, 620, 500, 380];
+        frequencies.forEach((frequency, index) => {
+          playTone(context, now + index * 0.045, frequency, 0.065, "square", 0.035);
+        });
+      }
+    }
+
+    function toggleSfx() {
+      sfxMuted = !sfxMuted;
+      localStorage.setItem("tarot-sfx-muted", String(sfxMuted));
+      updateSfxButton();
+      if (!sfxMuted) playSound("spread");
+    }
+
+    document.addEventListener("click", ensureAudioContext, { once: true });
+    document.addEventListener("keydown", ensureAudioContext, { once: true });
+    updateSfxButton();
+
+    function updateDeckBar() {
+      const pct = (deck.length / sampleDeck.length) * 100;
+      const bar = document.getElementById("deck-hp-bar");
+      bar.style.width = pct + "%";
+      document.getElementById("deck-count").innerText = `${deck.length} / ${sampleDeck.length}`;
+
+      if (pct > 50) bar.style.backgroundColor = "var(--hp-green)";
+      else if (pct > 20) bar.style.backgroundColor = "var(--hp-yellow)";
+      else bar.style.backgroundColor = "var(--hp-red)";
+    }
+
+    function drawSpread() {
+      const config = spreadConfigs[spreadIdx];
+      if (deck.length < config.count) {
+        document.getElementById("dialogue-text").innerText = `Need ${config.count} cards! Tap SHUFFLE to reset the deck.`;
+        return;
+      }
+
+      drawnCards = [];
+      for (let i = 0; i < config.count; i++) {
+        const randIdx = Math.floor(Math.random() * deck.length);
+        const card = deck.splice(randIdx, 1)[0];
+        drawnCards.push({
+          ...card,
+          reversedMeaning: card.reversed,
+          isReversed: Math.random() < 0.5,
+          label: config.labels[i]
+        });
+      }
+
+      selectedIndex = 0;
+      renderSlots();
+      renderSelectedInfo();
+      updateDeckBar();
+      playSound("draw");
+    }
+
+    function renderSlots() {
+      const container = document.getElementById("card-slots");
+      container.innerHTML = "";
+
+      if (drawnCards.length === 0) {
+        container.innerHTML = `<div class="tarot-card-sprite"><span>TAP<br>DRAW</span></div>`;
+        return;
+      }
+
+      drawnCards.forEach((c, idx) => {
+        const cardEl = document.createElement("div");
+        cardEl.className = "tarot-card-sprite";
+        if (c.isReversed) cardEl.classList.add("reversed");
+        if (idx === selectedIndex) cardEl.classList.add("selected");
+
+        const labelEl = document.createElement("div");
+        labelEl.className = "slot-label";
+        labelEl.innerText = c.label;
+        cardEl.appendChild(labelEl);
+
+        const textEl = document.createElement("span");
+        textEl.innerText = c.name;
+        cardEl.appendChild(textEl);
+
+        cardEl.onclick = () => {
+          selectedIndex = idx;
+          renderSlots();
+          renderSelectedInfo();
+        };
+
+        container.appendChild(cardEl);
+      });
+    }
+
+    function renderSelectedInfo() {
+      const nameEl = document.getElementById("card-name");
+      const orientEl = document.getElementById("card-orientation");
+      const pwrBar = document.getElementById("card-pwr-bar");
+      const dialogue = document.getElementById("dialogue-text");
+
+      if (selectedIndex < 0 || !drawnCards[selectedIndex]) {
+        nameEl.innerText = "NO CARD";
+        orientEl.innerText = "Lv.--";
+        pwrBar.style.width = "0%";
+        return;
+      }
+
+      const c = drawnCards[selectedIndex];
+      nameEl.innerText = c.name;
+      orientEl.innerText = c.isReversed ? "REV" : "UPR";
+
+      if (c.isReversed) {
+        pwrBar.style.width = "60%";
+        pwrBar.style.backgroundColor = "var(--hp-red)";
+        dialogue.innerText = `[${c.label}] ${c.name} (Reversed): ${c.reversedMeaning}`;
+      } else {
+        pwrBar.style.width = "100%";
+        pwrBar.style.backgroundColor = "var(--hp-green)";
+        dialogue.innerText = `[${c.label}] ${c.name} (Upright): ${c.upright}`;
+      }
+    }
+
+    function flipSelected() {
+      if (selectedIndex < 0 || !drawnCards[selectedIndex]) return;
+      drawnCards[selectedIndex].isReversed = !drawnCards[selectedIndex].isReversed;
+      renderSlots();
+      renderSelectedInfo();
+      playSound("flip");
+    }
+
+    function toggleSpread() {
+      spreadIdx = (spreadIdx + 1) % spreadConfigs.length;
+      const mode = spreadConfigs[spreadIdx].name;
+      document.getElementById("spread-mode-label").innerText = mode;
+      document.getElementById("dialogue-text").innerText = `Switched spread mode to ${mode}. Tap DRAW!`;
+      playSound("spread");
+    }
+
+    function resetDeck() {
+      deck = [...sampleDeck];
+      drawnCards = [];
+      selectedIndex = -1;
+      renderSlots();
+      renderSelectedInfo();
+      document.getElementById("dialogue-text").innerText = "Deck shuffled! Ready to draw.";
+      updateDeckBar();
+      playSound("shuffle");
+    }
+
+    // Keyboard & Cardputer navigation shortcuts
+    document.addEventListener("keydown", (e) => {
+      // Prevent page scrolling on arrow keys / space
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+      }
+
+      switch (e.key) {
+        case "Enter":
+          drawSpread();
+          break;
+
+        case "Escape":
+          resetDeck();
+          break;
+
+        case "m":
+        case "M":
+          toggleSfx();
+          break;
+
+        case "ArrowLeft":
+          if (drawnCards.length > 0) {
+            selectedIndex = (selectedIndex - 1 + drawnCards.length) % drawnCards.length;
+            renderSlots();
+            renderSelectedInfo();
+          }
+          break;
+
+        case "ArrowRight":
+          if (drawnCards.length > 0) {
+            selectedIndex = (selectedIndex + 1) % drawnCards.length;
+            renderSlots();
+            renderSelectedInfo();
+          }
+          break;
+
+        case "ArrowUp":
+        case "ArrowDown":
+          flipSelected();
+          break;
+
+        case "s":
+        case "S":
+          e.preventDefault();
+          toggleSpread();
+          break;
+      }
+    });
   </script>
 </body>
 </html>
