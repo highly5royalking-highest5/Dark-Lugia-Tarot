@@ -75,6 +75,13 @@
       cursor: pointer;
     }
 
+    .cmd-btn,
+    .tarot-card-sprite,
+    .sfx-toggle,
+    .deck-toggle {
+      touch-action: manipulation;
+    }
+
     .deck-toggle {
       position: absolute;
       top: 8px;
@@ -333,6 +340,91 @@
 
     .cmd-btn:active {
       transform: translateY(1px);
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 8px;
+        align-items: flex-start;
+      }
+
+      .gba-shell {
+        padding: 8px;
+        border-width: 2px;
+        border-radius: 10px;
+      }
+
+      .gba-screen {
+        height: 520px;
+        border-width: 4px;
+      }
+
+      .battle-stage {
+        grid-template-columns: 0.9fr 1.1fr;
+        padding: 8px;
+      }
+
+      .enemy-status,
+      .player-status {
+        padding: 7px;
+      }
+
+      .status-header {
+        font-size: 7px;
+      }
+
+      .card-slots {
+        gap: 4px;
+      }
+
+      .tarot-card-sprite {
+        width: 62px;
+        height: 96px;
+        font-size: 5px;
+        padding: 4px;
+      }
+
+      .slot-label {
+        top: -14px;
+        font-size: 5px;
+      }
+
+      .platform-oval {
+        width: 210px;
+      }
+
+      .avatar-badge {
+        width: 68px;
+        height: 68px;
+        font-size: 6px;
+      }
+
+      .bottom-panel {
+        height: 154px;
+        grid-template-columns: 1fr 1fr;
+        padding: 4px;
+        gap: 4px;
+      }
+
+      .dialogue-box {
+        padding: 8px;
+        font-size: 7px;
+        line-height: 1.5;
+      }
+
+      .cmd-btn {
+        font-size: 6px;
+      }
+
+      .sfx-toggle,
+      .deck-toggle {
+        font-size: 6px;
+        padding: 5px;
+      }
+
+      .deck-toggle {
+        right: 74px;
+      }
     }
   </style>
 </head>
