@@ -316,6 +316,7 @@
       line-height: 1.65;
       overflow-y: auto;
       text-shadow: 2px 2px 0 #18282c;
+      white-space: pre-line;
     }
 
     .command-box {
@@ -821,15 +822,17 @@
       nameEl.innerText = c.name;
       orientEl.innerText = c.isReversed ? "REV" : "UPR";
 
-      if (c.isReversed) {
-        pwrBar.style.width = "60%";
-        pwrBar.style.backgroundColor = "var(--hp-red)";
-        dialogue.innerText = `[${c.label}] ${c.name} (Reversed): ${c.reversedMeaning}`;
-      } else {
-        pwrBar.style.width = "100%";
-        pwrBar.style.backgroundColor = "var(--hp-green)";
-        dialogue.innerText = `[${c.label}] ${c.name} (Upright): ${c.upright}`;
-      }
+      const meaning = c.isReversed ? c.reversedMeaning : c.upright;
+      const position = spreadConfigs[spreadIdx].positions?.[selectedIndex];
+      const positionMeaning = position
+        ? c.isReversed ? position.reversed : position.upright
+        : "";
+      const lines = [`[${c.label}] ${c.name} (${c.isReversed ? "Reversed" : "Upright"}): ${meaning}`];
+      if (c.shadowDecree) lines.push(`Shadow Decree: ${c.shadowDecree}`);
+      if (positionMeaning) lines.push(`Position: ${positionMeaning}`);
+      dialogue.innerText = lines.join("\n");
+      pwrBar.style.width = c.isReversed ? "60%" : "100%";
+      pwrBar.style.backgroundColor = c.isReversed ? "var(--hp-red)" : "var(--hp-green)";
     }
 
     function flipSelected() {
@@ -875,6 +878,14 @@
 
     // Keyboard & Cardputer navigation shortcuts
     document.addEventListener("keydown", (e) => {
+      if (
+        e.key === "Enter" &&
+        e.target instanceof HTMLElement &&
+        e.target.closest("button, a, input, select, textarea, [contenteditable='true']")
+      ) {
+        return;
+      }
+
       // Prevent page scrolling on arrow keys / space
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
         e.preventDefault();
@@ -938,7 +949,8 @@
       return {
         name: id.toUpperCase(),
         count: spread.positions.length,
-        labels: spread.positions.map(position => position.name)
+        labels: spread.positions.map(position => position.name),
+        positions: spread.positions
       };
     });
     window.dispatchEvent(new CustomEvent("sanctuary-deck-loaded", {

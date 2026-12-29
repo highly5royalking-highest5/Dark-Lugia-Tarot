@@ -31,13 +31,20 @@ npm ci
 npm run build:web
 ```
 
-Serve `dist/` with a static server for browser testing. The `index.html` app also works directly in a modern browser; the engine uses the bundled data fallback when local fetch is unavailable.
+Serve `dist/` over HTTP for browser testing; opening `index.html` as a `file://` URL can prevent ES modules from loading:
+
+```sh
+python3 -m http.server 8000 --directory dist
+```
+
+Then open `http://localhost:8000`. The tarot engine loads the bundled deck offline and has a minimal in-memory fallback if its fetch paths are unavailable.
 
 ## Test
 
-Run syntax and behavior tests:
+Run syntax checks for all JavaScript source, test, and build-script files plus the inline app scripts, then run the behavior tests:
 
 ```sh
+npm run check
 npm test
 ```
 
@@ -52,7 +59,7 @@ cd android
 ./gradlew assembleDebug
 ```
 
-The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. The `Build Android APK` GitHub Actions workflow validates the deck and modules, builds the debug APK, verifies both bundled JSON asset locations, and uploads the APK artifact. Dispatching the workflow or pushing a `v*` tag also publishes/updates a GitHub Release with the APK.
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. The `Build Android APK` GitHub Actions workflow validates the deck and modules, builds the debug APK against Android SDK API 36, verifies the deck in both the native asset directory and Capacitor's web asset directory, and uploads the APK artifact. Dispatching the workflow or pushing a `v*` tag also publishes/updates a GitHub Release with the APK.
 
 `webDir` is `dist`, because Capacitor rejects `.` as an invalid web directory and copying the repository root would package `node_modules` and source-control files. `npm run apk:prep` builds `dist`, copies the JSON to the native assets root, and syncs Capacitor.
 

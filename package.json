@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "check": "node scripts/check-code.mjs",
     "test": "node --test",
     "build:web": "node scripts/build-web.mjs",
     "apk:prep": "npm run build:web && node scripts/prepare-android-assets.mjs && npx cap sync android"
