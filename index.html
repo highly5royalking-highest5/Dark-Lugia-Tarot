@@ -3,10 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
   <title>Dark Lugia Tarot - GBA Battle Edition</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
-
     :root {
       --bg-dark: #101018;
       --gba-sky-top: #78b8e8;
@@ -59,6 +58,21 @@
       flex-direction: column;
       height: 460px;
       position: relative;
+    }
+
+    .sfx-toggle {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 10;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      color: #f8f8f0;
+      background: #283038;
+      border: 2px solid var(--accent-gold);
+      border-radius: 4px;
+      padding: 6px;
+      cursor: pointer;
     }
 
     .battle-stage {
@@ -311,6 +325,7 @@
 
   <div class="gba-shell">
     <div class="gba-screen">
+      <button class="sfx-toggle" id="sfx-toggle" type="button" onclick="toggleSfx()">SFX: ON</button>
 
       <div class="battle-stage">
         <div class="enemy-status">
@@ -468,6 +483,68 @@
       { name: "SHADOW", count: 2, labels: ["LIGHT", "SHADOW"] }
     ];
     let spreadIdx = 0;
+    let sfxMuted = localStorage.getItem("tarot-sfx-muted") === "true";
+    let audioContext = null;
+
+    function updateSfxButton() {
+      const button = document.getElementById("sfx-toggle");
+      if (button) button.textContent = sfxMuted ? "SFX: OFF" : "SFX: ON";
+    }
+
+    async function ensureAudioContext() {
+      if (!audioContext) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        audioContext = new AudioContextClass();
+      }
+      if (audioContext.state === "suspended") await audioContext.resume();
+      return audioContext;
+    }
+
+    function playTone(context, startTime, frequency, duration, type, volume) {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, startTime);
+      gain.gain.setValueAtTime(volume, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(startTime);
+      oscillator.stop(startTime + duration);
+    }
+
+    async function playSound(type) {
+      if (sfxMuted) return;
+      const context = await ensureAudioContext();
+      if (!context) return;
+
+      const now = context.currentTime;
+      if (type === "draw") {
+        playTone(context, now, 440, 0.08, "square", 0.055);
+        playTone(context, now + 0.09, 660, 0.12, "triangle", 0.05);
+      } else if (type === "flip") {
+        playTone(context, now, 880, 0.055, "square", 0.04);
+      } else if (type === "spread") {
+        playTone(context, now, 520, 0.09, "triangle", 0.035);
+      } else if (type === "shuffle") {
+        const frequencies = [760, 620, 500, 380];
+        frequencies.forEach((frequency, index) => {
+          playTone(context, now + index * 0.045, frequency, 0.065, "square", 0.035);
+        });
+      }
+    }
+
+    function toggleSfx() {
+      sfxMuted = !sfxMuted;
+      localStorage.setItem("tarot-sfx-muted", String(sfxMuted));
+      updateSfxButton();
+      if (!sfxMuted) playSound("spread");
+    }
+
+    document.addEventListener("click", ensureAudioContext, { once: true });
+    document.addEventListener("keydown", ensureAudioContext, { once: true });
+    updateSfxButton();
 
     function updateDeckBar() {
       const pct = (deck.length / sampleDeck.length) * 100;
@@ -503,6 +580,7 @@
       renderSlots();
       renderSelectedInfo();
       updateDeckBar();
+      playSound("draw");
     }
 
     function renderSlots() {
@@ -572,6 +650,7 @@
       drawnCards[selectedIndex].isReversed = !drawnCards[selectedIndex].isReversed;
       renderSlots();
       renderSelectedInfo();
+      playSound("flip");
     }
 
     function toggleSpread() {
@@ -579,6 +658,7 @@
       const mode = spreadConfigs[spreadIdx].name;
       document.getElementById("spread-mode-label").innerText = mode;
       document.getElementById("dialogue-text").innerText = `Switched spread mode to ${mode}. Tap DRAW!`;
+      playSound("spread");
     }
 
     function resetDeck() {
@@ -589,6 +669,7 @@
       renderSelectedInfo();
       document.getElementById("dialogue-text").innerText = "Deck shuffled! Ready to draw.";
       updateDeckBar();
+      playSound("shuffle");
     }
 
     // Keyboard & Cardputer navigation shortcuts
@@ -605,6 +686,11 @@
 
         case "Escape":
           resetDeck();
+          break;
+
+        case "m":
+        case "M":
+          toggleSfx();
           break;
 
         case "ArrowLeft":
@@ -630,7 +716,6 @@
 
         case "s":
         case "S":
-        case "Tab":
           e.preventDefault();
           toggleSpread();
           break;
