@@ -147,6 +147,18 @@
       justify-content: center;
     }
 
+    .card-slots[data-card-count="5"] {
+      display: grid;
+      grid-template-columns: repeat(3, 70px);
+      gap: 4px;
+    }
+
+    .card-slots[data-card-count="5"] .tarot-card-sprite {
+      width: 70px;
+      height: 76px;
+      font-size: 5px;
+    }
+
     .tarot-card-sprite {
       width: 80px;
       height: 118px;
@@ -377,6 +389,23 @@
         gap: 4px;
       }
 
+      .card-slots[data-card-count="3"] .tarot-card-sprite {
+        width: 46px;
+        height: 80px;
+      }
+
+      .card-slots[data-card-count="5"] {
+        grid-template-columns: repeat(3, 44px);
+        gap: 3px;
+      }
+
+      .card-slots[data-card-count="5"] .tarot-card-sprite {
+        width: 44px;
+        height: 64px;
+        font-size: 4px;
+        padding: 2px;
+      }
+
       .tarot-card-sprite {
         width: 62px;
         height: 96px;
@@ -603,7 +632,7 @@
     let drawnCards = [];
     let selectedIndex = -1;
 
-    const spreadConfigs = [
+    let spreadConfigs = [
       { name: "SINGLE", count: 1, labels: ["FOCUS"] },
       { name: "3-CARD", count: 3, labels: ["PAST", "NOW", "NEXT"] },
       { name: "SHADOW", count: 2, labels: ["LIGHT", "SHADOW"] }
@@ -674,12 +703,29 @@
     updateDeckButton();
     updateDeckBar();
 
+    window.addEventListener("sanctuary-deck-loaded", event => {
+      const { deckData, engine, spreads } = event.detail;
+      window.tarotEngine = engine;
+      DECKS.diablo = deckData.cards.map(card => ({
+        name: card.name,
+        upright: card.upright,
+        reversed: card.reversed
+      }));
+      spreadConfigs = spreads;
+      document.getElementById("spread-mode-label").innerText = spreadConfigs[spreadIdx].name;
+      if (activeDeckKey === "diablo") resetDeck();
+      else updateDeckBar();
+    });
+
     function updateDeckBar() {
       const total = DECKS[activeDeckKey].length;
-      const pct = (deck.length / total) * 100;
+      const remaining = activeDeckKey === "diablo" && window.tarotEngine
+        ? window.tarotEngine.getRemainingCount()
+        : deck.length;
+      const pct = (remaining / total) * 100;
       const bar = document.getElementById("deck-hp-bar");
       bar.style.width = pct + "%";
-      document.getElementById("deck-count").innerText = `${deck.length} / ${total}`;
+      document.getElementById("deck-count").innerText = `${remaining} / ${total}`;
 
       if (pct > 50) bar.style.backgroundColor = "var(--hp-green)";
       else if (pct > 20) bar.style.backgroundColor = "var(--hp-yellow)";
@@ -688,21 +734,32 @@
 
     function drawSpread() {
       const config = spreadConfigs[spreadIdx];
-      if (deck.length < config.count) {
+      const remaining = activeDeckKey === "diablo" && window.tarotEngine
+        ? window.tarotEngine.getRemainingCount()
+        : deck.length;
+      if (remaining < config.count) {
         document.getElementById("dialogue-text").innerText = `Need ${config.count} cards! Tap SHUFFLE to reset the deck.`;
         return;
       }
 
       drawnCards = [];
-      for (let i = 0; i < config.count; i++) {
-        const randIdx = Math.floor(Math.random() * deck.length);
-        const card = deck.splice(randIdx, 1)[0];
-        drawnCards.push({
+      if (activeDeckKey === "diablo" && window.tarotEngine) {
+        drawnCards = window.tarotEngine.drawCards(config.count, true).map((card, index) => ({
           ...card,
-          reversedMeaning: card.reversed,
-          isReversed: Math.random() < 0.5,
-          label: config.labels[i]
-        });
+          isReversed: card.reversed,
+          label: config.labels[index]
+        }));
+      } else {
+        for (let i = 0; i < config.count; i++) {
+          const randIdx = Math.floor(Math.random() * deck.length);
+          const card = deck.splice(randIdx, 1)[0];
+          drawnCards.push({
+            ...card,
+            reversedMeaning: card.reversed,
+            isReversed: Math.random() < 0.5,
+            label: config.labels[i]
+          });
+        }
       }
 
       selectedIndex = 0;
@@ -715,6 +772,7 @@
     function renderSlots() {
       const container = document.getElementById("card-slots");
       container.innerHTML = "";
+      container.dataset.cardCount = String(drawnCards.length);
 
       if (drawnCards.length === 0) {
         container.innerHTML = `<div class="tarot-card-sprite"><span>TAP<br>DRAW</span></div>`;
@@ -792,6 +850,7 @@
 
     function resetDeck() {
       deck = [...DECKS[activeDeckKey]];
+      if (activeDeckKey === "diablo") window.tarotEngine?.resetDeck();
       drawnCards = [];
       selectedIndex = -1;
       renderSlots();
@@ -868,6 +927,23 @@
           break;
       }
     });
+  </script>
+  <script type="module">
+    import { drawCards, getRemainingCount, loadDeckData, resetDeck } from "./src/tarotEngine.js";
+    import { getSpread } from "./src/spreads.js";
+
+    const deckData = await loadDeckData();
+    const spreads = ["daily", "triad", "abyss", "clarifying", "celtic-lite"].map(id => {
+      const spread = getSpread(id);
+      return {
+        name: id.toUpperCase(),
+        count: spread.positions.length,
+        labels: spread.positions.map(position => position.name)
+      };
+    });
+    window.dispatchEvent(new CustomEvent("sanctuary-deck-loaded", {
+      detail: { deckData, spreads, engine: { drawCards, getRemainingCount, resetDeck } }
+    }));
   </script>
 </body>
 </html>

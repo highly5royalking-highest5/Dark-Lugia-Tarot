@@ -1,0 +1,135 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Check module syntax
+        run: |
+          node --check src/spriteStore.js
+          node --check src/spriteAnimator.js
+          node --check src/spreads.js
+          node --check src/tarotEngine.js
+
+      - name: Run unit tests
+        run: node --test
+
+      - name: Validate all 78 tarot cards
+        run: |
+          node --input-type=module -e '
+            import deck from "./assets/data/diablo-sanctuary-tarot.json" with { type: "json" };
+            if (deck.cards.length !== 78) throw new Error(`Expected 78 cards, got ${deck.cards.length}`);
+            const ids = new Set();
+            for (const card of deck.cards) {
+              if (!card.suit || !Number.isInteger(card.number) || !card.arcana ||
+                  !card.upright || !card.reversed || !card.shadowDecree) {
+                throw new Error(`Incomplete card data: ${card.name}`);
+              }
+              if (ids.has(card.id)) throw new Error(`Duplicate card id: ${card.id}`);
+              ids.add(card.id);
+            }
+          '
+
+  build:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK platform
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-37"
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build web assets
+        run: npm run build:web
+
+      - name: Add Android platform if missing
+        run: |
+          if [ ! -f android/settings.gradle ]; then
+            npx cap add android
+          fi
+
+      - name: Prepare offline web and Android assets
+        run: npm run apk:prep
+
+      - name: Build debug APK
+        run: |
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Verify tarot JSON is packaged
+        run: |
+          apk="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$apk"
+          listing="$(unzip -l "$apk")"
+          printf '%s\n' "$listing" | grep -E '[[:space:]]assets/(public/)?(assets/)?(data/)?diablo-sanctuary-tarot\.json$'
+          printf '%s\n' "$listing" | grep -E '[[:space:]]assets/public/assets/sprites/README\.md$'
+          for sprite in assets/sprites/*.png; do
+            [ -f "$sprite" ] || continue
+            printf '%s\n' "$listing" | grep -F "assets/public/$sprite"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+  release:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-debug
+          path: release-assets
+
+      - name: Publish APK release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('android-v{0}', github.run_number) }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-assets/app-debug.apk --clobber
+          else
+            gh release create "$RELEASE_TAG" release-assets/app-debug.apk \
+              --target "$TARGET_SHA" \
+              --title "Dark Lugia Tarot Android APK" \
+              --notes "Debug APK built by GitHub Actions."
+          fi

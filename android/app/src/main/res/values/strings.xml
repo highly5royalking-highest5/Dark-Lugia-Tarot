@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Dark Lugia Tarot</string>
+    <string name="title_activity_main">Dark Lugia Tarot</string>
+    <string name="package_name">com.darklugia.tarot</string>
+    <string name="custom_url_scheme">com.darklugia.tarot</string>
+</resources>

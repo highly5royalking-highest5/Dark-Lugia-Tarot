@@ -1,0 +1,6 @@
+{
+  "appId": "com.darklugia.tarot",
+  "appName": "Dark Lugia Tarot",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
