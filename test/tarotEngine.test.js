@@ -26,6 +26,14 @@ test("Sanctuary deck contains all 78 uniquely identified cards and required inte
   }
 });
 
+test("index.html embeds the full Sanctuary deck for file URL use", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const match = html.match(/      diablo: (\[[\s\S]*?\n      \])/);
+  assert.ok(match, "Expected an inline Diablo deck");
+  assert.deepEqual(JSON.parse(match[1]), fullDeck.cards);
+  assert.match(html, /if \(window\.location\.protocol !== "file:"\)/);
+});
+
 test("local asset loader prefers the packaged relative JSON and returns the complete deck", async () => {
   const originalFetch = globalThis.fetch;
   const paths = [];
