@@ -18,6 +18,10 @@ buildscript {
 apply from: "variables.gradle"
 
 allprojects {
+    configurations.configureEach {
+        resolutionStrategy.force 'androidx.core:core:1.16.0', 'androidx.core:core-ktx:1.16.0'
+    }
+
     repositories {
         google()
         mavenCentral()
